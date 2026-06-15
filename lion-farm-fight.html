@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lion Fight 🦁</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #0d1128;
+    font-family: 'Segoe UI', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* TOP TITLE BAR */
+  .title-bar {
+    text-align: center;
+    padding: 10px;
+    z-index: 10;
+  }
+  .title-pill {
+    display: inline-block;
+    background: #111827;
+    color: #fff;
+    border-radius: 30px;
+    padding: 8px 22px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  /* HP BARS */
+  .hp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 4px 16px 10px;
+    gap: 16px;
+    z-index: 10;
+  }
+  .hp-side { flex:1; }
+  .hp-label {
+    font-size: 0.8rem;
+    color: #ccc;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hp-label.right { justify-content: flex-end; text-align:right; }
+  .hp-bar-bg {
+    height: 14px;
+    border-radius: 7px;
+    background: #1a1a2e;
+    overflow: hidden;
+    border: 1px solid #333;
+  }
+  .hp-bar {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.4s ease;
+  }
+  .hp-bar.green { background: linear-gradient(90deg, #22bb22, #44ee44); }
+  .hp-bar.red   { background: linear-gradient(90deg, #ee2222, #ff5555); float:right; }
+
+  /* ARENA */
+  .arena {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0d1128 0%, #0d1128 55%, #2e7d1a 55%, #1a5c0a 100%);
+  }
+
+  /* Ground curve */
+  .arena::before {
+    content: '';
+    position: absolute;
+    bottom: 42%;
+    left: -10%;
+    width: 120%;
+    height: 80px;
+    background: #2e7d1a;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    z-index: 1;
+  }
+
+  /* LIONS */
+  .lion {
+    position: absolute;
+    bottom: 30%;
+    width: 200px;
+    height: auto;
+    z-index: 5;
+    transition: left 0.5s ease, right 0.5s ease;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.7));
+  }
+  .lion img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  #lionA {
+    left: 5%;
+  }
+  #lionB {
+    right: 5%;
+    transform: scaleX(-1);
+  }
+
+  /* Shake on hit */
+  @keyframes shakeA {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-10px) rotate(-3deg)}
+    75%{transform:translateX(10px) rotate(3deg)}
+  }
+  @keyframes shakeB {
+    0%,100%{transform:scaleX(-1) translateX(0)}
+    25%{transform:scaleX(-1) translateX(-10px) rotate(3deg)}
+    75%{transform:scaleX(-1) translateX(10px) rotate(-3deg)}
+  }
+  @keyframes bounce {
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-18px)}
+  }
+  @keyframes bounceB {
+    0%,100%{transform:scaleX(-1) translateY(0)}
+    50%{transform:scaleX(-1) translateY(-18px)}
+  }
+  .lion.shake-a { animation: shakeA 0.35s ease; }
+  .lion.shake-b { animation: shakeB 0.35s ease; }
+  .lion.walk-a  { animation: bounce 0.5s ease infinite; }
+  .lion.walk-b  { animation: bounceB 0.5s ease infinite; }
+
+  /* Hit flash */
+  .hit-flash {
+    position: absolute;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffee0088 0%, transparent 70%);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+    transform: translate(-50%,-50%);
+    transition: opacity 0.1s;
+  }
+  .hit-flash.show { opacity: 1; }
+
+  /* WINNER TEXT */
+  .winner-text {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: clamp(1.8rem,6vw,3rem);
+    font-weight: 900;
+    color: #ffd700;
+    text-shadow: 0 0 30px #ffd700, 0 2px 4px #000;
+    letter-spacing: 3px;
+    text-align: center;
+    z-index: 20;
+    display: none;
+    animation: popIn 0.4s cubic-bezier(.36,1.56,.64,1) both;
+  }
+  @keyframes popIn {
+    from{transform:translate(-50%,-50%) scale(0.3);opacity:0}
+    to{transform:translate(-50%,-50%) scale(1);opacity:1}
+  }
+
+  /* BUTTONS */
+  .btn-row {
+    background: #111;
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    z-index: 10;
+  }
+  .btn {
+    flex: 1;
+    max-width: 160px;
+    padding: 14px 0;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.15s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-walk  { background: #2a2a2a; color: #eee; }
+  .btn-fight { background: #e03030; color: #fff; box-shadow: 0 4px 16px #e0303066; }
+  .btn-reset { background: #2a2a2a; color: #eee; }
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div class="title-bar">
+  <div class="title-pill">🦁 Lion Arena ⚔️</div>
+</div>
+
+<!-- HP BARS -->
+<div class="hp-row">
+  <div class="hp-side">
+    <div class="hp-label">🦁 Lion 1</div>
+    <div class="hp-bar-bg"><div class="hp-bar green" id="barA" style="width:100%"></div></div>
+  </div>
+  <div class="hp-side">
+    <div class="hp-label right">Lion 2 🦁</div>
+    <div class="hp-bar-bg"><div class="hp-bar red" id="barB" style="width:100%"></div></div>
+  </div>
+</div>
+
+<!-- ARENA -->
+<div class="arena" id="arena">
+
+  <!-- Lion A (left) -->
+  <div class="lion" id="lionA">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Lion_waiting_in_Namibia.jpg/400px-Lion_waiting_in_Namibia.jpg"
+         alt="Lion 1"
+         onerror="this.outerHTML='<div style=\'font-size:100px;line-height:1\'>🦁</div>'">
+  </div>
+
+  <!-- Lion B (right, flipped) -->
+  <div class="lion" id="lionB">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Just_one_lion.jpg/400px-Just_one_lion.jpg"
+         alt="Lion 2"
+         onerror="this.outerHTML='<div style=\'font-size:100px;line-height:1\'>🦁</div>'">
+  </div>
+
+  <!-- Hit spark -->
+  <div class="hit-flash" id="hitFlash"></div>
+
+  <!-- Winner -->
+  <div class="winner-text" id="winnerText"></div>
+
+</div>
+
+<!-- BUTTONS -->
+<div class="btn-row">
+  <button class="btn btn-walk"  id="walkBtn"  onclick="doWalk()">🚶 Walk</button>
+  <button class="btn btn-fight" id="fightBtn" onclick="startFight()">⚔️ FIGHT!</button>
+  <button class="btn btn-reset" id="resetBtn" onclick="resetGame()">🔄 Reset</button>
+</div>
+
+<script>
+  const MAX_HP = 100;
+  let hpA = MAX_HP, hpB = MAX_HP;
+  let fighting = false, done = false;
+  let fightTimer = null, walkInterval = null;
+
+  // positions (as % from left)
+  let posA = 5, posB = 5; // posB from right
+
+  const lionA   = document.getElementById('lionA');
+  const lionB   = document.getElementById('lionB');
+  const barA    = document.getElementById('barA');
+  const barB    = document.getElementById('barB');
+  const flash   = document.getElementById('hitFlash');
+  const winText = document.getElementById('winnerText');
+  const fightBtn= document.getElementById('fightBtn');
+  const walkBtn = document.getElementById('walkBtn');
+
+  function setPos() {
+    lionA.style.left  = posA + '%';
+    lionB.style.right = posB + '%';
+  }
+
+  function updateBars() {
+    barA.style.width = Math.max(0, hpA) + '%';
+    barB.style.width = Math.max(0, hpB) + '%';
+  }
+
+  function showFlash(side) {
+    const rect = (side==='A' ? lionB : lionA).getBoundingClientRect();
+    const arenaRect = document.getElementById('arena').getBoundingClientRect();
+    flash.style.left = (rect.left + rect.width/2 - arenaRect.left) + 'px';
+    flash.style.top  = (rect.top  + rect.height/2 - arenaRect.top)  + 'px';
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 200);
+  }
+
+  function addShake(who) {
+    const el = who==='A' ? lionA : lionB;
+    const cls = who==='A' ? 'shake-a' : 'shake-b';
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 380);
+  }
+
+  function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+  function doWalk() {
+    if (fighting || done) return;
+    stopWalk();
+    lionA.classList.add('walk-a');
+    lionB.classList.add('walk-b');
+
+    walkInterval = setInterval(() => {
+      if (posA < 30) { posA += 2; setPos(); }
+      if (posB < 30) { posB += 2; setPos(); }
+    }, 80);
+
+    setTimeout(stopWalk, 1500);
+  }
+
+  function stopWalk() {
+    clearInterval(walkInterval);
+    lionA.classList.remove('walk-a');
+    lionB.classList.remove('walk-b');
+  }
+
+  function startFight() {
+    if (fighting || done) return;
+    fighting = true;
+    fightBtn.disabled = true;
+    walkBtn.disabled  = true;
+
+    // Move lions to center
+    const moveIn = setInterval(() => {
+      let moved = false;
+      if (posA < 28) { posA += 3; moved = true; }
+      if (posB < 28) { posB += 3; moved = true; }
+      setPos();
+      if (!moved) clearInterval(moveIn);
+    }, 40);
+
+    setTimeout(doRound, 700);
+  }
+
+  function doRound() {
+    if (hpA <= 0 || hpB <= 0) { endFight(); return; }
+
+    const attacker = Math.random() < 0.5 ? 'A' : 'B';
+    const dmg = rand(8, 20);
+
+    if (attacker === 'A') {
+      hpB = Math.max(0, hpB - dmg);
+      addShake('B');
+      showFlash('A');
+    } else {
+      hpA = Math.max(0, hpA - dmg);
+      addShake('A');
+      showFlash('B');
+    }
+
+    updateBars();
+
+    if (hpA <= 0 || hpB <= 0) { setTimeout(endFight, 400); return; }
+    fightTimer = setTimeout(doRound, rand(400, 800));
+  }
+
+  function endFight() {
+    fighting = false;
+    done = true;
+    const winner = hpA > 0 ? 'Lion 1' : 'Lion 2';
+    winText.textContent = '🏆 ' + winner + ' WINS!';
+    winText.style.display = 'block';
+    if (hpA <= 0) {
+      lionA.style.opacity = '0.4';
+      lionA.style.transform = 'rotate(20deg)';
+    } else {
+      lionB.style.opacity = '0.4';
+      lionB.style.transform = 'scaleX(-1) rotate(20deg)';
+    }
+  }
+
+  function resetGame() {
+    clearTimeout(fightTimer);
+    clearInterval(walkInterval);
+    fighting = false; done = false;
+    hpA = MAX_HP; hpB = MAX_HP;
+    posA = 5; posB = 5;
+    updateBars(); setPos();
+    winText.style.display = 'none';
+    lionA.style.opacity = ''; lionA.style.transform = '';
+    lionB.style.opacity = ''; lionB.style.transform = '';
+    lionA.className = 'lion'; lionB.className = 'lion';
+    fightBtn.disabled = false; walkBtn.disabled = false;
+    flash.classList.remove('show');
+  }
+
+  setPos();
+</script>
+</body>
+</html>
